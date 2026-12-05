@@ -4,7 +4,7 @@
     "type": "cloud_storage",
     "provider": "s3",
     "bucket": "resilientmosquito",
-    "key_prefix": "api_run/{timestamp}_run{run_id}"
+    "key_prefix": "mosquito_sandiego/api_run/{timestamp}_run{run_id}"
   },
   "cloud_credentials": {
     "s3": {

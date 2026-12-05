@@ -57,9 +57,8 @@ parameter names and invalid values stop the run before the model starts.
   - `output_manifest` is `["mosquito_population.csv"]`.
 
 With the deployed output template, the CSV lands at
-`resilientmosquito/api_run/{timestamp}_run{run_id}/mosquito_population.csv`, the simulator's own
-bucket under the prefix the scheduled workflow uses. No consumer reads this output yet, so the file
-name and columns above are the contract.
+`resilientmosquito/mosquito_sandiego/api_run/{timestamp}_run{run_id}/mosquito_population.csv`.
+No consumer reads this output yet, so the file name and columns above are the contract.
 
 ## Logs
 

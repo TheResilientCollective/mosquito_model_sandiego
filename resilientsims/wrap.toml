@@ -39,7 +39,7 @@ description = "San Diego weather 2012-01-02..2024-12-31 from the repository; sta
 # What the scheduled workflow sends: no parameters, outputs to the simulator's own bucket.
 [runs.scheduled]
 configuration = "sandiego_example"
-output = { bucket = "resilientmosquito", key_prefix = "api_run/{timestamp}_run{run_id}" }
+output = { bucket = "resilientmosquito", key_prefix = "mosquito_sandiego/api_run/{timestamp}_run{run_id}" }
 
 [runs.total_adults]
 configuration = "sandiego_example"
