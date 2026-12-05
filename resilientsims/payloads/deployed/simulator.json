@@ -1,0 +1,83 @@
+{
+  "name": "Mosquito population (LANL, San Diego Aedes aegypti)",
+  "language": "r",
+  "version": "0.1.0",
+  "description": "LANL mosquito population model (BSD-3), Aedes aegypti, San Diego fit. Daily weather in, daily log(population + 0.5) of one life stage out (mosquito_population.csv). See resilientsims/README.md in the repository.",
+  "code_files": {
+    "resilientsims/main.R": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "resilientsims/main.R"
+    },
+    "complete_model/Aedes_aegypti/Run_Model/SanDiego/Code/": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Code/",
+      "recursive": true
+    },
+    "complete_model/Aedes_aegypti/Run_Model/SanDiego/simulator_config.yaml": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/simulator_config.yaml"
+    },
+    "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/fitted_params.csv": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/fitted_params.csv"
+    },
+    "renv.lock": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "resilientsims/renv.lock"
+    }
+  },
+  "execution_command": "cd $SIMULATOR_CODE_DIR && Rscript resilientsims/main.R",
+  "package_dependencies": {
+    "r_version": "4.5.1",
+    "renv.lock": {
+      "file_ref": "renv.lock"
+    }
+  },
+  "resource_requirements": {
+    "memory": "1g",
+    "cpu": "1",
+    "timeout": 600
+  },
+  "parameter_schema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "lifestage": {
+        "type": "string",
+        "enum": [
+          "ActMosq",
+          "TotMosq",
+          "LP",
+          "Eggs"
+        ],
+        "default": "ActMosq",
+        "description": "Life stage to report: active (biting) adults, all adults, larvae and pupae, or eggs."
+      },
+      "alpha1": {
+        "type": "number",
+        "default": -2.514493709671852,
+        "minimum": -50,
+        "maximum": 50,
+        "description": "Juvenile (larva/pupa) mortality parameter alpha1 of the exponential wetness response; the default is the San Diego fit."
+      },
+      "beta1": {
+        "type": "number",
+        "default": -4.457398864610944,
+        "minimum": -50,
+        "maximum": 50,
+        "description": "Juvenile (larva/pupa) mortality parameter beta1 of the exponential wetness response; the default is the San Diego fit."
+      }
+    }
+  }
+}

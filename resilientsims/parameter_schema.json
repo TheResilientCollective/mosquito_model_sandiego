@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "lifestage": {
+      "type": "string",
+      "enum": ["ActMosq", "TotMosq", "LP", "Eggs"],
+      "default": "ActMosq",
+      "description": "Life stage to report: active (biting) adults, all adults, larvae and pupae, or eggs."
+    },
+    "alpha1": {
+      "type": "number",
+      "default": -2.514493709671852,
+      "minimum": -50,
+      "maximum": 50,
+      "description": "Juvenile (larva/pupa) mortality parameter alpha1 of the exponential wetness response; the default is the San Diego fit."
+    },
+    "beta1": {
+      "type": "number",
+      "default": -4.457398864610944,
+      "minimum": -50,
+      "maximum": 50,
+      "description": "Juvenile (larva/pupa) mortality parameter beta1 of the exponential wetness response; the default is the San Diego fit."
+    }
+  }
+}
