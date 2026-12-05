@@ -1,0 +1,18 @@
+{
+  "name": "sandiego_example",
+  "description": "San Diego weather 2012-01-02..2024-12-31 from the repository; stand-in trap dates",
+  "content": {
+    "weather.csv": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv"
+    },
+    "traps.csv": {
+      "type": "git_repository",
+      "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
+      "ref": "resilientsims",
+      "path": "resilientsims/example/STANDIN_traps_daystep_only.csv"
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "config": "<CONFIGURATION_ID>",
+  "output_template": {
+    "type": "cloud_storage",
+    "provider": "s3",
+    "bucket": "<SIMULATOR_BUCKET>",
+    "key_prefix": "mosquito_sandiego/api_run/{timestamp}_run{run_id}"
+  },
+  "cloud_credentials": {
+    "s3": {
+      "access_key_id": "<RS_WRAP_S3_ACCESS_KEY_ID>",
+      "secret_access_key": "<RS_WRAP_S3_SECRET_ACCESS_KEY>",
+      "endpoint_url": "<RS_WRAP_S3_ENDPOINT_URL>"
+    }
+  }
+}
