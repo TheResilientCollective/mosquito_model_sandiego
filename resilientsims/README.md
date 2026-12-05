@@ -57,9 +57,9 @@ parameter names and invalid values stop the run before the model starts.
   - `output_manifest` is `["mosquito_population.csv"]`.
 
 With the deployed output template, the CSV lands at
-`<bucket>/mosquito_sandiego/api_run/{timestamp}_run{run_id}/mosquito_population.csv`. The bucket
-is not decided yet: it is `<SIMULATOR_BUCKET>` in `wrap.toml`. No consumer reads this output yet,
-so the file name and columns above are the contract.
+`resilientmosquito/api_run/{timestamp}_run{run_id}/mosquito_population.csv`, the simulator's own
+bucket under the prefix the scheduled workflow uses. No consumer reads this output yet, so the file
+name and columns above are the contract.
 
 ## Logs
 
@@ -145,7 +145,7 @@ The example payloads are `payloads/deployed/*.json`, generated from `wrap.toml` 
   simulation start be a parameter instead. The second option changes which data the model reads.
 - **Weather in production:** who produces the daily weather and how often. Whether it should be
   converted to this file's columns in the pipeline or in `main.R`.
-- **Outputs:** the output bucket, and whether to publish `log(population + 0.5)` as the model
+- **Outputs:** whether to publish `log(population + 0.5)` as the model
   returns it or counts as well. Whether one life stage per run is right, or all four in one run,
   which would call `mosq_sim()` four times.
 - **Branch and API:** pushing this branch and registering the simulator on the deployed API.
