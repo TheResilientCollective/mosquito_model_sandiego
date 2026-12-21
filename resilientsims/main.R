@@ -62,7 +62,9 @@ config_template <- file.path(model_dir, "simulator_config.yaml")
 params <- list()
 if (nzchar(params_file) && file.exists(params_file)) {
   raw <- fromJSON(params_file, simplifyVector = TRUE)
-  if (is.list(raw)) params <- raw
+  if (!is.list(raw) || (length(raw) && is.null(names(raw))) || anyDuplicated(names(raw))) fail("runtime parameters must be a JSON object with unique keys")
+  if (length(raw) && any(vapply(raw, is.null, logical(1)))) fail("null runtime parameters are not supported")
+  params <- raw
 }
 unknown <- setdiff(names(params), names(DEFAULTS))
 if (length(unknown) > 0) fail("unknown parameters:", paste(unknown, collapse = ", "))
@@ -189,7 +191,6 @@ if (params$replay_mode != "reference") {
   replay_dates <- seq(replay_start, by="day", length.out=params$replay_days)
   output_dates <- as.Date(external$Date[external$TimeSeq >= mapped$BURNIN * 365])
   if (anyDuplicated(output_dates) || !all(replay_dates %in% output_dates)) fail("replay window not uniquely represented after burn-in")
-  idx <- match(replay_dates, as.Date(external$Date), incomparables=NA)
   # Historical input has a duplicate 2015-01-01 before the kept window.
   # Look up only kept rows so that ambiguous pre-burn-in dates cannot win.
   kept <- external[external$TimeSeq >= mapped$BURNIN * 365, ]
