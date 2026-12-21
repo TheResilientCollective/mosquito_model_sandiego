@@ -1,0 +1,24 @@
+name: Historical paired replay acceptance
+on:
+  push:
+    branches: [feat/vector-paired-replay]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: rocker/tidyverse:4.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore existing model dependencies
+        run: |
+          Rscript -e 'install.packages("renv", repos="https://packagemanager.posit.co/cran/__linux__/noble/latest"); renv::restore(lockfile="resilientsims/renv.lock", prompt=FALSE)'
+      - name: Run original solver acceptance
+        run: Rscript resilientsims/test_paired_replay.R /tmp/vector-replay-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-paired-replay
+          path: /tmp/vector-replay-results
