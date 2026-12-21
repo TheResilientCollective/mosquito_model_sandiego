@@ -5,13 +5,13 @@
     "weather.csv": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv"
     },
     "traps.csv": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "resilientsims/example/STANDIN_traps_daystep_only.csv"
     }
   }
