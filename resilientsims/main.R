@@ -25,7 +25,7 @@ env_or <- function(name, default) {
 }
 
 MODEL_SUBDIR <- "complete_model/Aedes_aegypti/Run_Model/SanDiego"
-LIFESTAGES <- c("ActMosq", "TotMosq", "LP", "Eggs")
+LIFESTAGES <- c("ActMosq", "TotMosq", "LP", "Eggs", "AllStages")
 # Defaults live here; parameter_schema.json repeats them as documentation.
 DEFAULTS <- list(
   lifestage = "ActMosq",
@@ -38,7 +38,11 @@ DEFAULTS <- list(
   larval_effect_pct = 0,
   larval_duration = 14L,
   adult_days = "",
-  adult_effect_pct = 0
+  adult_effect_pct = 0,
+  larval_function = "linear",
+  larval_decay = 2,
+  temperature_offset_c = 0,
+  wetness_multiplier = 1
 )
 
 code_dir <- env_or("SIMULATOR_CODE_DIR", getwd())
@@ -103,11 +107,18 @@ parse_days <- function(x) {
 larval_days <- parse_days(params$larval_days)
 adult_days <- parse_days(params$adult_days)
 if (length(larval_days) + length(adult_days) > 8L) fail("too many applications")
+bounded <- function(x, lo, hi) is.numeric(x) && length(x)==1L && is.finite(x) && x>=lo && x<=hi
+if (!is.character(params$larval_function) || length(params$larval_function)!=1L ||
+    !params$larval_function %in% c("linear","exponential","constant") ||
+    !bounded(params$larval_decay,0.25,4) || !bounded(params$temperature_offset_c,-3,3) ||
+    !bounded(params$wetness_multiplier,0.75,1.25)) fail("invalid sensitivity controls")
+if (params$replay_mode == "reference" && (params$temperature_offset_c!=0 || params$wetness_multiplier!=1)) fail("environment sensitivity requires a bounded replay window")
 if ((!length(larval_days) && params$larval_effect_pct != 0) ||
     (!length(adult_days) && params$adult_effect_pct != 0)) fail("effect requires application days")
 if (params$replay_mode != "paired_intervention" &&
     (length(larval_days) || length(adult_days))) fail("applications require paired_intervention")
-if (params$replay_mode == "paired_intervention" && !length(c(larval_days, adult_days))) fail("no applications")
+if (params$replay_mode == "paired_intervention" && !length(c(larval_days, adult_days)) && params$temperature_offset_c==0 && params$wetness_multiplier==1) fail("no applications or environmental change")
+# Fitted coefficient sensitivity is permitted only in reference mode, which changes the entire historical trajectory.
 if (params$replay_mode != "reference" &&
     (params$alpha1 != DEFAULTS$alpha1 || params$beta1 != DEFAULTS$beta1)) fail("paired replay locks fitted parameters")
 say("parameters:", toJSON(params, auto_unbox = TRUE, digits = NA))
@@ -160,7 +171,17 @@ say(
 base <- file.path(tempdir(), "mosquito_model")
 dir.create(file.path(base, "Input"), recursive = TRUE, showWarnings = FALSE)
 invisible(file.symlink(file.path(model_dir, "Code"), file.path(base, "Code")))
-invisible(file.symlink(normalizePath(weather_file), file.path(base, "Input/weather.csv")))
+if (params$temperature_offset_c==0 && params$wetness_multiplier==1) {
+  invisible(file.symlink(normalizePath(weather_file), file.path(base, "Input/weather.csv")))
+} else {
+  # Modify only the selected kept-window days, not the burn-in. RH MA is a proxy,
+  # not a physical water-volume estimate; bounded scale is experimental.
+  if (!identical(wet_cols, "RelHumidityMA")) fail("unsupported wetness forcing")
+  chosen <- weather_dates >= replay_start & weather_dates <= replay_start + params$replay_days - 1L
+  weather$TempC[chosen] <- weather$TempC[chosen] + params$temperature_offset_c
+  weather$RelHumidityMA[chosen] <- pmin(1,pmax(0,weather$RelHumidityMA[chosen]*params$wetness_multiplier))
+  write.csv(weather,file.path(base,"Input/weather.csv"),row.names=FALSE)
+}
 invisible(file.symlink(normalizePath(traps_file), file.path(base, "Input/traps.csv")))
 invisible(file.symlink(normalizePath(fitted_file), file.path(base, "Input/fitted_params.csv")))
 
@@ -206,7 +227,8 @@ if (params$replay_mode != "reference") {
   vector_yaml <- function(days) if (!length(days)) "[]" else paste0("[", paste(replay_steps[days], collapse=", "), "]")
   fields <- list(
     LP_intervention_days=vector_yaml(larval_days),
-    LP_intervention_function='"linear"',
+    LP_intervention_function=paste0('"',params$larval_function,'"'),
+    LP_intervention_decay=as.character(params$larval_decay),
     LP_intervention_percent=as.character(params$larval_effect_pct/100),
     LP_intervention_max_duration=as.character(params$larval_duration),
     Adult_intervention_days=vector_yaml(adult_days),
@@ -231,19 +253,17 @@ run_config$MOSQ_DATA_PATH <- paste0(run_config$MODEL_BASE_PATH, run_config$MOSQ_
 run_config$EXT_DATA_PATH <- paste0(run_config$MODEL_BASE_PATH, run_config$EXT_DATA_PATH)
 external <- data.import(run_config)$external
 kept <- external[external$TimeSeq >= run_config$BURNIN * 365, ]
-if (nrow(kept) != length(population)) {
+n_population <- if (is.data.frame(population)) nrow(population) else length(population)
+if (nrow(kept) != n_population) {
   fail("date recovery mismatch:", nrow(kept), "dates for", length(population), "values")
 }
-if (!length(population) || any(!is.finite(population))) fail("model returned empty or nonfinite values")
+if (!n_population || any(!is.finite(as.matrix(population)))) fail("model returned empty or nonfinite values")
 
 # 4. Outputs -----------------------------------------------------------------------------------
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
-series <- data.frame(
-  date = format(as.Date(kept$Date)),
-  daystep = kept$Daystep,
-  lifestage = params$lifestage,
-  log_population = population
-)
+series <- if (params$lifestage=="AllStages") {
+  data.frame(date=format(as.Date(kept$Date)),daystep=kept$Daystep,population)
+} else data.frame(date=format(as.Date(kept$Date)),daystep=kept$Daystep,lifestage=params$lifestage,log_population=population)
 if (params$replay_mode != "reference") {
   series <- series[series$date >= format(replay_start) &
     series$date <= format(replay_start + params$replay_days - 1L), ]
