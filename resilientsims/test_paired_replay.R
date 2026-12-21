@@ -10,7 +10,6 @@ dir.create(output, recursive=TRUE, showWarnings=FALSE)
 output <- normalizePath(output)
 input <- tempfile("vector-replay-input-")
 dir.create(input)
-on.exit(unlink(input, recursive=TRUE), add=TRUE)
 stopifnot(file.copy("complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv", file.path(input,"weather.csv")))
 stopifnot(file.copy("resilientsims/example/STANDIN_traps_daystep_only.csv", file.path(input,"traps.csv")))
 run <- function(name, params=list(), expect_success=TRUE) {
