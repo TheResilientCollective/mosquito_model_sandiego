@@ -1,0 +1,24 @@
+name: Vector model outcome library
+on:
+  push:
+    branches: [feat/vector-paired-replay]
+    paths:
+      - 'resilientsims/build_replay_library.R'
+      - '.github/workflows/vector-library.yml'
+permissions:
+  contents: read
+jobs:
+  compute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container: rocker/tidyverse:4.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore existing dependencies
+        run: Rscript -e 'install.packages("renv", repos="https://packagemanager.posit.co/cran/__linux__/noble/latest"); renv::restore(lockfile="resilientsims/renv.lock", library=.libPaths()[1], prompt=FALSE)'
+      - name: Compute archive and verify matched baseline
+        run: Rscript resilientsims/build_replay_library.R
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vector-replay-library
+          path: vector-library-output/library.json
