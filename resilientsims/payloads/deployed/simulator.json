@@ -1,38 +1,38 @@
 {
-  "name": "Mosquito population (LANL, San Diego Aedes aegypti) — historical replay research",
+  "name": "LANL Aedes San Diego - Historical Replay R1",
   "language": "r",
   "version": "0.2.0",
-  "description": "LANL mosquito population model (BSD-3), Aedes aegypti, San Diego fit. Daily weather in, daily log(population + 0.5) of one life stage out (mosquito_population.csv). See resilientsims/README.md in the repository.",
+  "description": "LANL mosquito population model (BSD-3), Aedes aegypti, San Diego fit. Daily weather in, daily log(population + 0.5) of one life stage out (mosquito_population.csv). Historical weather replay only; date-only trap input. No independent calibration or forecast.",
   "code_files": {
     "resilientsims/main.R": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "resilientsims/main.R"
     },
     "complete_model/Aedes_aegypti/Run_Model/SanDiego/Code/": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Code/",
       "recursive": true
     },
     "complete_model/Aedes_aegypti/Run_Model/SanDiego/simulator_config.yaml": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/simulator_config.yaml"
     },
     "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/fitted_params.csv": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/fitted_params.csv"
     },
     "renv.lock": {
       "type": "git_repository",
       "repo_url": "https://github.com/TheResilientCollective/mosquito_model_sandiego",
-      "ref": "feat/vector-paired-replay",
+      "ref": "release/vector-replay-20261221",
       "path": "resilientsims/renv.lock"
     }
   },
