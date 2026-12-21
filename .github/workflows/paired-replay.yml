@@ -2,7 +2,14 @@ name: Historical paired replay acceptance
 on:
   push:
     branches: [feat/vector-paired-replay]
+    paths:
+      - "resilientsims/main.R"
+      - "resilientsims/test_paired_replay.R"
+      - ".github/workflows/paired-replay.yml"
   workflow_dispatch:
+concurrency:
+  group: paired-replay-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -14,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Restore existing model dependencies
         run: |
-          Rscript -e 'install.packages("renv", repos="https://packagemanager.posit.co/cran/__linux__/noble/latest"); renv::restore(lockfile="resilientsims/renv.lock", prompt=FALSE)'
+          Rscript -e 'install.packages("renv", repos="https://packagemanager.posit.co/cran/__linux__/noble/latest"); renv::restore(lockfile="resilientsims/renv.lock", library=.libPaths()[1], prompt=FALSE)'
       - name: Run original solver acceptance
         run: Rscript resilientsims/test_paired_replay.R /tmp/vector-replay-results
       - uses: actions/upload-artifact@v4
