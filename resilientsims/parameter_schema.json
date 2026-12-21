@@ -9,7 +9,8 @@
         "ActMosq",
         "TotMosq",
         "LP",
-        "Eggs"
+        "Eggs",
+        "AllStages"
       ],
       "default": "ActMosq",
       "description": "Life stage to report: active (biting) adults, all adults, larvae and pupae, or eggs."
@@ -83,6 +84,35 @@
       "minimum": 0,
       "maximum": 100,
       "default": 0
+    },
+    "larval_function": {
+      "type": "string",
+      "enum": [
+        "linear",
+        "exponential",
+        "constant"
+      ],
+      "default": "linear"
+    },
+    "larval_decay": {
+      "type": "number",
+      "minimum": 0.25,
+      "maximum": 4,
+      "default": 2
+    },
+    "temperature_offset_c": {
+      "type": "number",
+      "minimum": -3,
+      "maximum": 3,
+      "default": 0,
+      "description": "Hypothetical temperature offset in selected historical window only, not a forecast."
+    },
+    "wetness_multiplier": {
+      "type": "number",
+      "minimum": 0.75,
+      "maximum": 1.25,
+      "default": 1,
+      "description": "Hypothetical multiplier of existing RelHumidityMA proxy, clipped to [0,1], in replay window only."
     }
   }
 }

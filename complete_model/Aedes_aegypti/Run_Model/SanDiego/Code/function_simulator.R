@@ -104,6 +104,9 @@ mosq_sim <- function(alpha1_val = -2.514493709671852,
   # function found in all_run_fxns.R
   out <- run_model_input(fitted_param_vals, params, external.signal, N)
   
+  if (identical(lifestage, "AllStages")) {
+    return(out %>% filter(times >= burnin*365) %>% dplyr::select(Eggs, LP, TotMosq, ActMosq) %>% mutate(across(everything(), ~log(.x + 0.5))))
+  }
   mosq_vec <- out %>%
     filter(times >= burnin*365) %>%
     mutate(lMosq = log(get(lifestage) + 0.5)) %>%
