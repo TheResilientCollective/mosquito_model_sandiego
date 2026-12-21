@@ -2,8 +2,8 @@
 # (packages/rs-wrap in the epimodel repository) and check with `rs-wrap check`.
 
 [simulator]
-name = "Mosquito population (LANL, San Diego Aedes aegypti)"
-version = "0.1.0"
+name = "Mosquito population (LANL, San Diego Aedes aegypti) — historical replay research"
+version = "0.2.0"
 language = "r"
 language_version = "4.5.1"
 description = """\
@@ -16,7 +16,7 @@ resources = { memory = "1g", cpu = 1, timeout = 600 }
 
 [git]
 repo_url = "https://github.com/TheResilientCollective/mosquito_model_sandiego"
-ref = "resilientsims"
+ref = "feat/vector-paired-replay"
 
 [code_files]
 "resilientsims/main.R" = "resilientsims/main.R"
@@ -39,8 +39,19 @@ description = "San Diego weather 2012-01-02..2024-12-31 from the repository; sta
 # What the scheduled workflow sends: no parameters, outputs to the simulator's own bucket.
 [runs.scheduled]
 configuration = "sandiego_example"
-output = { bucket = "resilientmosquito", key_prefix = "mosquito_sandiego/api_run/{timestamp}_run{run_id}" }
 
 [runs.total_adults]
 configuration = "sandiego_example"
 parameters = { lifestage = "TotMosq" }
+
+[runs.replay_baseline]
+configuration = "sandiego_example"
+parameters = { replay_mode = "paired_baseline", replay_start = "2024-07-01", replay_days = 28 }
+
+[runs.replay_larval]
+configuration = "sandiego_example"
+parameters = { replay_mode = "paired_intervention", replay_start = "2024-07-01", replay_days = 28, larval_days = "8,15", larval_effect_pct = 50, larval_duration = 7 }
+
+[runs.replay_adult]
+configuration = "sandiego_example"
+parameters = { replay_mode = "paired_intervention", replay_start = "2024-07-01", replay_days = 28, adult_days = "8", adult_effect_pct = 50 }

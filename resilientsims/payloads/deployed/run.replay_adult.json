@@ -1,0 +1,10 @@
+{
+  "config": "<CONFIGURATION_ID>",
+  "parameters": {
+    "replay_mode": "paired_intervention",
+    "replay_start": "2024-07-01",
+    "replay_days": 28,
+    "adult_days": "8",
+    "adult_effect_pct": 50
+  }
+}
