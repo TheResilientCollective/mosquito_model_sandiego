@@ -13,3 +13,42 @@ The active functions are in `mosq_param_funcs.R`, not the separate unused `mosq_
 `wrap.toml` and deployed payloads use a distinct research simulator identity, a branch ref, no production output template, and public stand-in inputs. Do not submit to a production API or publish as forecasts. Run the existing rs-wrap check before authorized registration; confirm restricted input and result access, then verify actual protected Sims run IDs. County data and current forecast weather remain separate gates.
 
 Hub display implementation: https://github.com/center4health/ResilientHub2/pull/162. Parent: https://github.com/center4health/ResilientHub2/issues/161.
+
+
+## Dedicated Sims registration (R1)
+
+Name: `LANL Aedes San Diego - Historical Replay R1`, version 0.2.0.
+Configuration: `sd_aedes_replay_2024_v1`.
+The source refs point to `release/vector-replay-20261221`, created at the
+verified R test commit `42326aaa993adceecd0bead24c6c2199da2d6a17`.
+This is a release branch, not a cryptographically immutable tag; the
+registration command checks the remote ref immediately before registration.
+Do not advance the release branch.
+
+The registered configuration will use the repository's own historical
+weather and date-only stand-in (public inputs only); no County workbook,
+S3 credentials, production output destination or scheduled jobs.
+
+From an authorized checkout of `feat/vector-paired-replay` using Python 3.11+:
+```sh
+python resilientsims/register_replay.py
+python -m unittest discover -s resilientsims -p test_register_replay.py -v
+# In the existing approved operator environment, provision EPIMODEL_SIMS_URL
+# and a dedicated full_access EPIMODEL_SIMS_API_KEY using server secrets.
+python resilientsims/register_replay.py --apply --submit
+```
+
+The last command verifies the release ref, creates/reuses the named simulator
+without PATCH/DELETE, waits for its build, creates/reuses the one configuration,
+then submits/reuses baseline, larval and adult runs with the existing database
+output mode and protected flag. It prints IDs and verifies returned dates,
+units, evidence metadata, matched pre-intervention values and final values
+against the recorded R experiment. No automatic retry of POST; reconcile
+duplicate names or ambiguous writes before resuming. Do not equate protected
+with private access: the existing API permissions are server-wide, so only
+public research inputs and outputs belong in this release.
+
+The local contract checks do not establish live API acceptance. The live
+registration requires an authorized endpoint and dedicated credential;
+neither is available in this chat environment. Do not repurpose Tabby
+credentials, and do not paste credentials into chat, PRs or logs.
