@@ -30,7 +30,15 @@ LIFESTAGES <- c("ActMosq", "TotMosq", "LP", "Eggs")
 DEFAULTS <- list(
   lifestage = "ActMosq",
   alpha1 = -2.514493709671852,
-  beta1 = -4.457398864610944
+  beta1 = -4.457398864610944,
+  replay_mode = "reference",
+  replay_start = "2024-07-01",
+  replay_days = 28L,
+  larval_days = "",
+  larval_effect_pct = 0,
+  larval_duration = 14L,
+  adult_days = "",
+  adult_effect_pct = 0
 )
 
 code_dir <- env_or("SIMULATOR_CODE_DIR", getwd())
@@ -67,6 +75,39 @@ for (name in c("alpha1", "beta1")) {
     fail(name, "must be a finite number")
   }
 }
+# Do not infer scientific efficacy, doses, date alignment or supported species.
+if (!is.character(params$replay_mode) || length(params$replay_mode) != 1L ||
+    !params$replay_mode %in% c("reference", "paired_baseline", "paired_intervention")) {
+  fail("invalid replay_mode")
+}
+whole <- function(x, lo, hi) is.numeric(x) && length(x) == 1L && is.finite(x) &&
+  x == floor(x) && x >= lo && x <= hi
+if (!whole(params$replay_days, 7, 28) || !params$replay_days %in% c(7, 14, 28) ||
+    !whole(params$larval_effect_pct, 0, 100) || !whole(params$adult_effect_pct, 0, 100) ||
+    !whole(params$larval_duration, 1, 28)) fail("invalid replay controls")
+if (!is.character(params$replay_start) || length(params$replay_start) != 1L ||
+    !grepl("^\\d{4}-\\d{2}-\\d{2}$", params$replay_start)) fail("invalid replay date")
+replay_start <- tryCatch(as.Date(params$replay_start), error=function(e) as.Date(NA))
+if (is.na(replay_start) || format(replay_start) != params$replay_start) fail("invalid replay date")
+parse_days <- function(x) {
+  if (!is.character(x) || length(x) != 1L || is.na(x)) fail("invalid application days")
+  if (!nzchar(x)) return(integer())
+  if (!grepl("^[0-9]+(,[0-9]+)*$", x)) fail("invalid application days")
+  days <- suppressWarnings(as.numeric(strsplit(x, ",", fixed=TRUE)[[1]]))
+  if (length(days) > 8L || any(!is.finite(days)) || any(days < 1 | days > params$replay_days) ||
+      anyDuplicated(days)) fail("application days outside window or duplicated")
+  sort(as.integer(days))
+}
+larval_days <- parse_days(params$larval_days)
+adult_days <- parse_days(params$adult_days)
+if (length(larval_days) + length(adult_days) > 8L) fail("too many applications")
+if ((!length(larval_days) && params$larval_effect_pct != 0) ||
+    (!length(adult_days) && params$adult_effect_pct != 0)) fail("effect requires application days")
+if (params$replay_mode != "paired_intervention" &&
+    (length(larval_days) || length(adult_days))) fail("applications require paired_intervention")
+if (params$replay_mode == "paired_intervention" && !length(c(larval_days, adult_days))) fail("no applications")
+if (params$replay_mode != "reference" &&
+    (params$alpha1 != DEFAULTS$alpha1 || params$beta1 != DEFAULTS$beta1)) fail("paired replay locks fitted parameters")
 say("parameters:", toJSON(params, auto_unbox = TRUE, digits = NA))
 
 # 2. Inputs ------------------------------------------------------------------------------------
@@ -91,14 +132,18 @@ weather <- check_csv(weather_file, "weather.csv", c("Daystep", "TempC", "Dayligh
 traps <- check_csv(traps_file, "traps.csv", c("Daystep"))
 fitted <- check_csv(fitted_file, "fitted_params.csv", c("parameter_names", "fit_parameters"))
 
-if (any(diff(weather$Daystep) != 1)) fail("weather.csv: Daystep must be consecutive days")
+if (!is.numeric(weather$Daystep) || anyNA(weather$Daystep) || any(diff(weather$Daystep) != 1)) fail("weather.csv: Daystep must be consecutive days")
+if (!is.numeric(traps$Daystep) || anyNA(traps$Daystep) || !nrow(traps) ||
+    any(!is.finite(traps$Daystep)) || any(traps$Daystep != floor(traps$Daystep)) ||
+    length(unique(traps$Daystep[traps$Daystep > max(min(traps$Daystep), min(weather$Daystep))])) < 1L) fail("traps.csv: invalid or insufficient Daystep")
 used <- weather[, c("Daystep", "TempC", "Daylighthrs", wet_cols)]
 if (anyNA(used)) fail("weather.csv: missing values in", paste(names(used)[colSums(is.na(used)) > 0], collapse = ", "))
 weather_dates <- as.Date(weather$Date)
 if (anyNA(weather_dates)) fail("weather.csv: Date must be YYYY-MM-DD")
 if (all(traps$Daystep > max(weather$Daystep))) fail("traps.csv: no Daystep inside the weather data")
 warnings <- character()
-if ("muMosq" %in% names(traps) && all(is.na(traps$muMosq))) {
+input_basis <- if (!"muMosq" %in% names(traps) || all(is.na(traps$muMosq))) "date_only_standin" else "counts_present_not_validated"
+if (input_basis == "date_only_standin") {
   warnings <- c(warnings, "traps.csv holds no counts (a stand-in); it only sets the simulation start")
 }
 say(
@@ -130,6 +175,50 @@ config_text <- set_path(config_text, "FIT_PARAM_DATA_PATH", "Input/fitted_params
 config_file <- file.path(base, "simulator_config.yaml")
 writeLines(config_text, config_file)
 
+# Replay scenarios are historical counterfactuals on identical weather and
+# initialization. Map relative days through the actual model TimeSeq, not
+# weather Daystep or a guessed burn-in origin. Preserve reference-mode code.
+if (params$replay_mode != "reference") {
+  suppressPackageStartupMessages(library(dplyr))
+  source(file.path(base, "Code/mosquito_model_source/data_import_function.R"))
+  mapped <- yaml.load_file(config_file, eval.expr = TRUE)
+  mapped$MOSQ_DATA_PATH <- file.path(base, "Input/traps.csv")
+  mapped$EXT_DATA_PATH <- file.path(base, "Input/weather.csv")
+  mapped$MODEL_RUN_TYPE <- "test"
+  external <- data.import(mapped)$external
+  replay_dates <- seq(replay_start, by="day", length.out=params$replay_days)
+  output_dates <- as.Date(external$Date[external$TimeSeq >= mapped$BURNIN * 365])
+  if (anyDuplicated(output_dates) || !all(replay_dates %in% output_dates)) fail("replay window not uniquely represented after burn-in")
+  idx <- match(replay_dates, as.Date(external$Date), incomparables=NA)
+  # Historical input has a duplicate 2015-01-01 before the kept window.
+  # Look up only kept rows so that ambiguous pre-burn-in dates cannot win.
+  kept <- external[external$TimeSeq >= mapped$BURNIN * 365, ]
+  idx <- match(replay_dates, as.Date(kept$Date))
+  replay_steps <- kept$TimeSeq[idx]
+  if (anyNA(replay_steps) || any(diff(replay_steps) != 1)) fail("nonconsecutive replay steps")
+  replace_yaml <- function(lines, key, value) {
+    hit <- grepl(paste0("^      ", key, ":"), lines)
+    if (sum(hit) != 1L) fail("unexpected config key:", key)
+    lines[hit] <- paste0("      ", key, ": ", value)
+    lines
+  }
+  vector_yaml <- function(days) if (!length(days)) "[]" else paste0("[", paste(replay_steps[days], collapse=", "), "]")
+  fields <- list(
+    LP_intervention_days=vector_yaml(larval_days),
+    LP_intervention_function='"linear"',
+    LP_intervention_percent=as.character(params$larval_effect_pct/100),
+    LP_intervention_max_duration=as.character(params$larval_duration),
+    Adult_intervention_days=vector_yaml(adult_days),
+    Adult_intervention_function='"constant"',
+    Adult_intervention_percent=as.character(params$adult_effect_pct/100),
+    LP_intervention_recolonization_rate="0",
+    Adult_recolonization_rate="0"
+  )
+  for (key in names(fields)) config_text <- replace_yaml(config_text, key, fields[[key]])
+  writeLines(config_text, config_file)
+  say("historical replay mapped to TimeSeq", min(replay_steps), "through", max(replay_steps))
+}
+
 say("running mosq_sim for", params$lifestage)
 source(file.path(base, "Code/function_simulator.R"), chdir = TRUE)
 population <- mosq_sim(params$alpha1, params$beta1, 0.01, params$lifestage, config_file)
@@ -144,7 +233,7 @@ kept <- external[external$TimeSeq >= run_config$BURNIN * 365, ]
 if (nrow(kept) != length(population)) {
   fail("date recovery mismatch:", nrow(kept), "dates for", length(population), "values")
 }
-if (!any(is.finite(population))) fail("the model returned no finite values")
+if (!length(population) || any(!is.finite(population))) fail("model returned empty or nonfinite values")
 
 # 4. Outputs -----------------------------------------------------------------------------------
 dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
@@ -154,6 +243,11 @@ series <- data.frame(
   lifestage = params$lifestage,
   log_population = population
 )
+if (params$replay_mode != "reference") {
+  series <- series[series$date >= format(replay_start) &
+    series$date <= format(replay_start + params$replay_days - 1L), ]
+  if (nrow(series) != params$replay_days || anyDuplicated(series$date)) fail("replay result window mismatch")
+}
 write.csv(series, file.path(output_dir, "mosquito_population.csv"), row.names = FALSE)
 say("wrote mosquito_population.csv:", nrow(series), "days")
 
@@ -168,6 +262,13 @@ results <- list(
     last_date = series$date[nrow(series)],
     days = nrow(series),
     weather_last_date = format(max(weather_dates)),
+    evidence_kind = if (params$replay_mode == "reference") "historical_weather_replay" else "historical_counterfactual",
+    replay_mode = params$replay_mode,
+    input_basis = input_basis,
+    unit = "log_model_population_plus_0.5",
+    calibration_verified = FALSE,
+    forecast = FALSE,
+    scenario_parameters = params,
     warnings = I(as.list(warnings))
   ),
   output_manifest = I(list("mosquito_population.csv")),
