@@ -2,21 +2,21 @@
 # (packages/rs-wrap in the epimodel repository) and check with `rs-wrap check`.
 
 [simulator]
-name = "Mosquito population (LANL, San Diego Aedes aegypti) — historical replay research"
+name = "LANL Aedes San Diego - Historical Replay R1"
 version = "0.2.0"
 language = "r"
 language_version = "4.5.1"
 description = """\
 LANL mosquito population model (BSD-3), Aedes aegypti, San Diego fit. Daily weather in, daily \
 log(population + 0.5) of one life stage out (mosquito_population.csv). \
-See resilientsims/README.md in the repository."""
+Historical weather replay only; date-only trap input. No independent calibration or forecast."""
 execution_command = "cd $SIMULATOR_CODE_DIR && Rscript resilientsims/main.R"
 parameter_schema = "resilientsims/parameter_schema.json"
 resources = { memory = "1g", cpu = 1, timeout = 600 }
 
 [git]
 repo_url = "https://github.com/TheResilientCollective/mosquito_model_sandiego"
-ref = "feat/vector-paired-replay"
+ref = "release/vector-replay-20261221"
 
 [code_files]
 "resilientsims/main.R" = "resilientsims/main.R"
@@ -36,7 +36,13 @@ description = "San Diego weather 2012-01-02..2024-12-31 from the repository; sta
 "weather.csv" = { local = "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv", git = "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv" }
 "traps.csv" = { local = "resilientsims/example/STANDIN_traps_daystep_only.csv", git = "resilientsims/example/STANDIN_traps_daystep_only.csv" }
 
-# What the scheduled workflow sends: no parameters, outputs to the simulator's own bucket.
+[configurations.sd_aedes_replay_2024_v1]
+description = "Historical San Diego weather and date-only stand-in; model release 42326aaa993adceecd0bead24c6c2199da2d6a17; research only"
+[configurations.sd_aedes_replay_2024_v1.inputs]
+"weather.csv" = { local = "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv", git = "complete_model/Aedes_aegypti/Run_Model/SanDiego/Input/SanDiego_PBM_input_weather_dewpoint_0_2015to2024.csv" }
+"traps.csv" = { local = "resilientsims/example/STANDIN_traps_daystep_only.csv", git = "resilientsims/example/STANDIN_traps_daystep_only.csv" }
+
+# Reference example only; do not schedule or publish this research release.
 [runs.scheduled]
 configuration = "sandiego_example"
 
@@ -45,13 +51,13 @@ configuration = "sandiego_example"
 parameters = { lifestage = "TotMosq" }
 
 [runs.replay_baseline]
-configuration = "sandiego_example"
+configuration = "sd_aedes_replay_2024_v1"
 parameters = { replay_mode = "paired_baseline", replay_start = "2024-07-01", replay_days = 28 }
 
 [runs.replay_larval]
-configuration = "sandiego_example"
+configuration = "sd_aedes_replay_2024_v1"
 parameters = { replay_mode = "paired_intervention", replay_start = "2024-07-01", replay_days = 28, larval_days = "8,15", larval_effect_pct = 50, larval_duration = 7 }
 
 [runs.replay_adult]
-configuration = "sandiego_example"
+configuration = "sd_aedes_replay_2024_v1"
 parameters = { replay_mode = "paired_intervention", replay_start = "2024-07-01", replay_days = 28, adult_days = "8", adult_effect_pct = 50 }
